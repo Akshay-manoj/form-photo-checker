@@ -93,7 +93,7 @@ Do these in order, and finish each one before the next.
 ### 3. Launch
 - [ ] Domain and hosting
 - [ ] One page per exam, with its rules as real text for search engines
-- [ ] Privacy note, "not official" note, contact link
+- [x] Privacy note, "not official" note, contact link
 - [ ] Private, cookie-free count of: files checked, failed, fixed, downloaded
 - [ ] Share where applicants already ask for help, following each group's rules
 

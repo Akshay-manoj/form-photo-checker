@@ -36,6 +36,11 @@ export function outputSize(rect, rule, scale = 1) {
   }
 }
 
+// True when the kept part has too few pixels, so the result would be stretched and blurry.
+export function isEnlarged(rect, rule) {
+  return outputSize(rect, rule).width > rect.width * 1.1
+}
+
 // Bytes that satisfy the rule whether a site counts 1 KB as 1000 or 1024 bytes.
 export function byteRange({ minKB = 0, maxKB = Infinity }) {
   const strict = { min: Math.ceil(minKB * 1024), max: Math.floor(maxKB * 1000) }

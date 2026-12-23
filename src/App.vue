@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { checkFile, cleanRule, ruleProblem } from './check.js'
-import { cropRect, drawCrop, fixImage, outputSize, targetAspect } from './fix.js'
+import { cropRect, drawCrop, fixImage, isEnlarged, outputSize, targetAspect } from './fix.js'
 import { inspectFile } from './inspect.js'
 import { EXAMS } from './rules.js'
 
@@ -31,6 +31,7 @@ const rect = computed(() => {
   if (!loaded.value || limitProblem.value) return null
   return cropRect(loaded.value.image, targetAspect(loaded.value.image, rule.value), view)
 })
+const blurry = computed(() => rect.value !== null && isEnlarged(rect.value, rule.value))
 
 function applyExam() {
   for (const k of ['photo', 'signature']) Object.assign(limits[k], blank(), exam.value?.[k])
@@ -132,7 +133,7 @@ const icons = { pass: '✓', warn: '!', fail: '✕' }
     </header>
 
     <fieldset :disabled="working">
-      <legend>1. Choose your exam or enter its limits</legend>
+      <legend>1. Choose exam or limits</legend>
       <label v-if="EXAMS.length" class="wide">
         Exam
         <select v-model="examId" @change="applyExam">
@@ -182,6 +183,9 @@ const icons = { pass: '✓', warn: '!', fail: '✕' }
       <p class="hint">Drag the picture to move it, or select it and use the arrow keys.</p>
       <canvas ref="preview" tabindex="0" role="img" aria-label="Crop preview" @pointerdown="$event.target.setPointerCapture($event.pointerId)" @pointermove="dragPreview" @keydown="keyPreview" />
       <label class="wide">Zoom <input v-model.number="view.zoom" type="range" min="1" max="5" step="0.05" :disabled="working" /></label>
+      <p v-if="blurry" class="warning" role="status">
+        This part of the picture is too small, so the result may look blurry. {{ view.zoom > 1 ? 'Zoom out, or use' : 'Use' }} a larger original.
+      </p>
       <button :disabled="working" @click="fix">{{ working ? 'Fixing…' : 'Fix it' }}</button>
 
       <div v-if="fixed" class="done" aria-live="polite">
@@ -197,8 +201,14 @@ const icons = { pass: '✓', warn: '!', fail: '✕' }
       </div>
     </section>
 
+    <section>
+      <h2>Privacy</h2>
+      <p>Your photo is checked and fixed by your own browser. It isn't uploaded, and this site doesn't save it. There are no accounts or trackers.</p>
+    </section>
+
     <footer>
       Not an official exam website. This checks file rules only, not whether your face or signature is clear. Always read your form's official notice.
+      <a href="https://github.com/Akshay-manoj/form-photo-checker/issues" target="_blank" rel="noopener">Report a problem or a wrong rule</a>. Don't include your photo: reports are public.
     </footer>
   </main>
 </template>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { checkFile, cleanRule, ruleProblem } from './check.js'
-import { byteRange, cropRect, fitToSize, outputSize, padJpeg, targetAspect } from './fix.js'
+import { byteRange, cropRect, fitToSize, isEnlarged, outputSize, padJpeg, targetAspect } from './fix.js'
 import { detectFormat, formatFromName } from './inspect.js'
 import { EXAMS } from './rules.js'
 
@@ -65,6 +65,16 @@ test('crops to the required shape and stays inside the image', () => {
     assert.deepEqual(outputSize(rect, rule), { width: 200, height: 230 })
   }
   assert.equal(targetAspect(image, {}), 4 / 3)
+})
+
+test('notices when a picture has to be enlarged', () => {
+  const rule = { minWidth: 200, maxWidth: 200, minHeight: 200, maxHeight: 200 }
+  const enlarged = (size, zoom) => isEnlarged(cropRect({ width: size, height: size }, 1, { zoom }), rule)
+  assert.equal(enlarged(1000, 1), false)
+  assert.equal(enlarged(200, 1), false)
+  assert.equal(enlarged(100, 1), true)
+  assert.equal(enlarged(400, 4), true)
+  assert.equal(isEnlarged(cropRect({ width: 50, height: 50 }, 1), {}), false)
 })
 
 // A stand-in for the browser's JPEG encoder: bigger and better images take more bytes.
