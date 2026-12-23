@@ -3,12 +3,14 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch }
 import { checkFile, cleanRule, ruleProblem } from './check.js'
 import { cropRect, drawCrop, fixImage, isEnlarged, outputSize, targetAspect } from './fix.js'
 import { inspectFile } from './inspect.js'
-import { EXAMS } from './rules.js'
+import { EXAMS, KINDS, formatDate, isClosed } from './rules.js'
 
 const blank = () => ({ minKB: '', maxKB: '', minWidth: '', maxWidth: '', minHeight: '', maxHeight: '', minAspect: '', maxAspect: '' })
 const kind = ref('photo')
-const limits = reactive({ photo: blank(), signature: blank() })
-const examId = ref('')
+const limits = reactive(Object.fromEntries(Object.keys(KINDS).map((k) => [k, blank()])))
+// Each exam has its own page, such as /exams/gate-2027/
+const idFromUrl = location.pathname.match(/^\/exams\/([^/]+)/)?.[1]
+const examId = ref(EXAMS.some((e) => e.id === idFromUrl) ? idFromUrl : '')
 const exam = computed(() => EXAMS.find((e) => e.id === examId.value))
 
 const loaded = shallowRef(null) // { image, info, name }
@@ -19,7 +21,9 @@ const dragOver = ref(false)
 const view = reactive({ zoom: 1, x: 0.5, y: 0.5 })
 const preview = ref(null)
 
-const rule = computed(() => cleanRule(limits[kind.value]))
+const kinds = computed(() => (exam.value ? Object.keys(exam.value.files) : Object.keys(KINDS)))
+const rule = computed(() => cleanRule(exam.value ? exam.value.files[kind.value] : limits[kind.value]))
+const shown = computed(() => (exam.value ? { ...blank(), ...exam.value.files[kind.value] } : limits[kind.value]))
 const limitProblem = computed(() => ruleProblem(rule.value))
 const results = computed(() => (loaded.value && !limitProblem.value ? checkFile(loaded.value.info, rule.value) : []))
 const verdict = computed(() => {
@@ -33,8 +37,11 @@ const rect = computed(() => {
 })
 const blurry = computed(() => rect.value !== null && isEnlarged(rect.value, rule.value))
 
-function applyExam() {
-  for (const k of ['photo', 'signature']) Object.assign(limits[k], blank(), exam.value?.[k])
+function changeExam(event) {
+  // Not every exam asks for every file, so change both together.
+  const next = EXAMS.find((e) => e.id === event.target.value)
+  if (next && !next.files[kind.value]) kind.value = 'photo'
+  examId.value = event.target.value
 }
 
 function clearFixed() {
@@ -134,26 +141,27 @@ const icons = { pass: '✓', warn: '!', fail: '✕' }
 
     <fieldset :disabled="working">
       <legend>1. Choose exam or limits</legend>
-      <label v-if="EXAMS.length" class="wide">
+      <label class="wide">
         Exam
-        <select v-model="examId" @change="applyExam">
+        <select :value="examId" @change="changeExam">
           <option value="">Enter my own limits</option>
-          <option v-for="e in EXAMS" :key="e.id" :value="e.id">{{ e.name }}{{ e.closed ? ' (applications closed)' : '' }}</option>
+          <option v-for="e in EXAMS" :key="e.id" :value="e.id">{{ e.name }}{{ isClosed(e) ? ' (closed)' : '' }}</option>
         </select>
       </label>
       <p v-if="exam">
-        <a :href="exam.source" target="_blank" rel="noopener">Official rules</a>, last checked {{ exam.checked }}.
-        <template v-if="exam.notes?.[kind]">Also check yourself: {{ exam.notes[kind] }}</template>
+        <a :href="exam.source" target="_blank" rel="noopener">Official rules</a>, last checked {{ formatDate(exam.checked) }}.
+        {{ isClosed(exam) ? 'Applications closed on' : 'Last day to apply:' }} {{ formatDate(exam.closes) }}.
       </p>
+      <p v-if="exam?.livePhoto && kind === 'photo'">This form also takes a live photo with your camera.</p>
+      <p v-if="exam?.files[kind].note"><strong>Check yourself:</strong> {{ exam.files[kind].note }}</p>
       <div class="kinds">
-        <label><input v-model="kind" type="radio" value="photo" /> Photo</label>
-        <label><input v-model="kind" type="radio" value="signature" /> Signature</label>
+        <label v-for="k in kinds" :key="k"><input v-model="kind" type="radio" :value="k" /> {{ KINDS[k] }}</label>
       </div>
       <div v-for="[title, unit, min, max] in [['File size', 'KB', 'minKB', 'maxKB'], ['Width', 'px', 'minWidth', 'maxWidth'], ['Height', 'px', 'minHeight', 'maxHeight']]" :key="title" class="range">
         <span>{{ title }} ({{ unit }})</span>
-        <input v-model.number="limits[kind][min]" :readonly="!!exam" type="number" min="1" inputmode="decimal" placeholder="Min" :aria-label="`Minimum ${title.toLowerCase()} in ${unit}`" />
+        <input v-model.number="shown[min]" :readonly="!!exam" type="number" min="1" inputmode="decimal" placeholder="Min" :aria-label="`Minimum ${title.toLowerCase()} in ${unit}`" />
         <span>to</span>
-        <input v-model.number="limits[kind][max]" :readonly="!!exam" type="number" min="1" inputmode="decimal" placeholder="Max" :aria-label="`Maximum ${title.toLowerCase()} in ${unit}`" />
+        <input v-model.number="shown[max]" :readonly="!!exam" type="number" min="1" inputmode="decimal" placeholder="Max" :aria-label="`Maximum ${title.toLowerCase()} in ${unit}`" />
       </div>
       <p v-if="!exam" class="hint">Leave a box empty if your form doesn't mention it. For an exact size, enter the same number twice.</p>
       <p v-if="limitProblem" class="error" role="alert">{{ limitProblem }}</p>

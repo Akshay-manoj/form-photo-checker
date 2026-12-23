@@ -8,11 +8,12 @@ The checker, fixer and crop screen work in desktop Chrome with test images. Not 
 |------|-------|
 | Format, size, dimension and shape checks | Working |
 | Crop, resize and KB range | Working |
-| Exam rules | 1 of 5: GATE 2027, from the official page, but its applications are closed |
+| Exam rules | 7, from official sources: 6 were open on 23 December 2026, plus GATE 2027 (closed) |
+| Page per exam | Working |
 | Real phones and real forms | Not tested |
-| Launch | Not started |
+| Launch | Deployed on Vercel, not shared yet |
 
-**Next:** step 1 below, and rules for exams that are open or opening soon. The UPSC Civil Services 2027 notice is expected on 13 January 2027 (reported by coaching sites, not confirmed).
+**Next:** step 1 below, and a real phone and form test. Add new exams as they open: the listed ones close between 24 December and 11 January. The UPSC Civil Services 2027 notice is expected on 13 January 2027 (reported by coaching sites, not confirmed).
 
 **One line:** "Upload rejected? Drop your photo or signature here, see exactly why, and fix it in one click."
 
@@ -27,7 +28,7 @@ Checked 2026-12-23 with a quick web search:
 
 So the product is the **diagnosis**, using rules that link to the official notice.
 
-**Main risk:** some exams now take a live photo, which could shrink the need. Choose exams that still ask for file uploads.
+**Main risk:** live photos could shrink the need. Checked in 6 official notices on 23 December 2026: all of them take a live photo **and** still ask for an uploaded photo and signature.
 
 ## MVP
 
@@ -71,8 +72,8 @@ src/
 ## Steps
 
 ### 1. Prove the need
-- [ ] Find 5 exams with file uploads and applications opening soon
-- [ ] Record their rules from the official notices
+- [x] Find 5 exams with file uploads and applications opening soon
+- [x] Record their rules from the official notices
 - [ ] Ask 5 applicants, or someone at a cyber cafe that fills in forms, what goes wrong
 - **Stop or change the idea if** nobody has had an upload rejected
 
@@ -92,7 +93,7 @@ Do these in order, and finish each one before the next.
 
 ### 3. Launch
 - [ ] Domain and hosting
-- [ ] One page per exam, with its rules as real text for search engines
+- [x] One page per exam, with its rules as real text for search engines
 - [x] Privacy note, "not official" note, contact link
 - [ ] Private, cookie-free count of: files checked, failed, fixed, downloaded
 - [ ] Share where applicants already ask for help, following each group's rules

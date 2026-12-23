@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import { checkFile, cleanRule, ruleProblem } from './check.js'
 import { byteRange, cropRect, fitToSize, isEnlarged, outputSize, padJpeg, targetAspect } from './fix.js'
 import { detectFormat, formatFromName } from './inspect.js'
-import { EXAMS } from './rules.js'
+import { renderPage } from '../pages.js'
+import { EXAMS, KINDS, isClosed } from './rules.js'
 
 const good = { format: 'JPG', claimedFormat: 'JPG', bytes: 30_000, width: 200, height: 230 }
 const status = (info, rule) => Object.fromEntries(checkFile({ ...good, ...info }, rule).map((r) => [r.name, r.status]))
@@ -39,6 +40,7 @@ test('checks dimensions only when the rule has them', () => {
   assert.deepEqual(status({}, {}), { Format: 'pass' })
   assert.equal(status({}, { minWidth: 200, maxWidth: 200 }).Width, 'pass')
   assert.equal(status({}, { maxHeight: 200 }).Height, 'fail')
+  assert.equal(status({}, cleanRule({ maxHeight: 200, sizePreferred: true })).Height, 'warn')
 })
 
 test('checks the shape', () => {
@@ -103,7 +105,7 @@ test('always lands inside the size range', async () => {
 
 test('fixes images of any shape for every exam preset', async () => {
   for (const exam of EXAMS) {
-    for (const rule of [exam.photo, exam.signature].filter(Boolean)) {
+    for (const rule of Object.values(exam.files)) {
       for (const [width, height] of [[4000, 3000], [3000, 4000], [1000, 1000], [3001, 401], [97, 53], [401, 3001]]) {
         for (const detail of [0.05, 1.5]) {
           const image = { width, height }
@@ -136,6 +138,27 @@ test('every exam preset has an official source and valid limits', () => {
   for (const exam of EXAMS) {
     assert.match(exam.source, /^https:\/\//, exam.id)
     assert.match(exam.checked, /^\d{4}-\d{2}-\d{2}$/, exam.id)
-    for (const rule of [exam.photo, exam.signature].filter(Boolean)) assert.equal(ruleProblem(rule), null, exam.id)
+    assert.match(exam.closes, /^\d{4}-\d{2}-\d{2}$/, exam.id)
+    assert.match(exam.id, /^[a-z0-9-]+$/)
+    for (const [kind, rule] of Object.entries(exam.files)) {
+      assert.ok(KINDS[kind], exam.id)
+      assert.equal(ruleProblem(cleanRule(rule)), null, exam.id)
+    }
   }
+  assert.equal(new Set(EXAMS.map((e) => e.id)).size, EXAMS.length)
+})
+
+test('closes an exam after its last day in India', () => {
+  const exam = { closes: '2027-01-11' }
+  assert.equal(isClosed(exam, new Date('2027-01-11T18:00:00Z')), false) // 23:30 in India
+  assert.equal(isClosed(exam, new Date('2027-01-11T19:00:00Z')), true) // 00:30 the next day
+})
+
+test('exam pages carry their own title and rules', () => {
+  const html = '<title>Home</title><meta name="description" content="x" /><!--page-content-->'
+  const page = renderPage(html, EXAMS.find((e) => e.id === 'nabard-grade-a-2026'))
+  assert.match(page, /<title>NABARD.*photo and signature size/)
+  assert.match(page, /20 to 50 KB<\/td><td>200 × 230 \(preferred\)/)
+  assert.match(page, /11 January 2027/)
+  for (const exam of EXAMS) assert.ok(renderPage(html).includes(`/exams/${exam.id}/`))
 })

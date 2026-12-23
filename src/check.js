@@ -2,7 +2,9 @@ const FIELDS = ['minKB', 'maxKB', 'minWidth', 'maxWidth', 'minHeight', 'maxHeigh
 
 // Drops blank fields, so an empty input means "no limit".
 export function cleanRule(input) {
-  return Object.fromEntries(FIELDS.filter((f) => typeof input[f] === 'number').map((f) => [f, input[f]]))
+  const rule = Object.fromEntries(FIELDS.filter((f) => typeof input[f] === 'number').map((f) => [f, input[f]]))
+  if (input.sizePreferred) rule.sizePreferred = true
+  return rule
 }
 
 // Returns a message if the limits make no sense, otherwise null.
@@ -15,7 +17,7 @@ export function ruleProblem(rule) {
 }
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`
-const between = (min, max, unit) => {
+export const between = (min, max, unit) => {
   if (min === max) return `exactly ${min} ${unit}`
   if (min === undefined) return `at most ${max} ${unit}`
   if (max === undefined) return `at least ${min} ${unit}`
@@ -46,9 +48,10 @@ export function checkFile(info, rule) {
     ['Height', info.height, rule.minHeight, rule.maxHeight],
   ]) {
     if (!min && !max) continue
-    const need = `Needs ${between(min, max, 'px')}.`
-    const problem = value < min ? ' is too small' : value > max ? ' is too large' : ''
-    results.push({ name, status: problem ? 'fail' : 'pass', text: `${value} px${problem}. ${need}` })
+    const need = `${rule.sizePreferred ? 'Preferred:' : 'Needs'} ${between(min, max, 'px')}.`
+    const size = value < min ? 'small' : value > max ? 'large' : ''
+    const problem = size && (rule.sizePreferred ? ` is ${size === 'small' ? 'smaller' : 'larger'} than preferred` : ` is too ${size}`)
+    results.push({ name, status: !problem ? 'pass' : rule.sizePreferred ? 'warn' : 'fail', text: `${value} px${problem}. ${need}` })
   }
 
   // Aspect is width divided by height: below 1 is tall, above 1 is wide.

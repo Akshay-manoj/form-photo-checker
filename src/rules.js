@@ -2,31 +2,112 @@
 // sizes on other websites are often out of date or disagree with each other.
 //
 // {
-//   id: 'example-2027',
+//   id: 'example-2027',           also the page address: /exams/example-2027/
 //   name: 'Example Exam 2027',
 //   source: 'https://...',        official page or PDF with the rules
 //   checked: '2026-12-23',        the day you last read it
-//   closed: true,                 applications are over
-//   photo: { minKB: 20, maxKB: 50, minWidth: 200, maxWidth: 200, minHeight: 230, maxHeight: 230 },
-//   signature: { minKB: 10, maxKB: 20 },
-//   notes: { photo: '...', signature: '...' },   rules this tool can't check
+//   closes: '2027-01-31',         last day to apply
+//   livePhoto: true,              the form also takes a photo with the camera
+//   files: { photo: { minKB: 20, maxKB: 50, ... , note: 'a rule this tool cannot check' } },
 // }
 //
-// minAspect and maxAspect limit the shape: width divided by height.
-//
 // Leave out any limit that the notice doesn't mention.
+// minAspect and maxAspect limit the shape: width divided by height.
+// sizePreferred: true means the notice calls the pixel size "preferred", not required.
+
+export const KINDS = {
+  photo: 'Photo',
+  signature: 'Signature',
+  thumb: 'Thumb impression',
+  declaration: 'Handwritten declaration',
+}
+
+const preferred = (width, height) => ({ minWidth: width, maxWidth: width, minHeight: height, maxHeight: height, sizePreferred: true })
+
+// The notices below, all on ibpsreg.ibps.in, give the same limits. Check each new one before using this.
+const IBPS_FILES = {
+  photo: { minKB: 20, maxKB: 50, ...preferred(200, 230), note: 'Use a recent colour photo with a light, preferably white, background.' },
+  signature: { minKB: 10, maxKB: 20, ...preferred(140, 60), note: 'Sign in black ink on white paper, not in capital letters.' },
+  thumb: { minKB: 20, maxKB: 50, ...preferred(240, 240), note: 'Use black or blue ink on white paper.' },
+  declaration: { minKB: 50, maxKB: 100, ...preferred(800, 400), note: 'Write it by hand in black ink on white paper, not in capital letters.' },
+}
+
 export const EXAMS = [
+  {
+    id: 'nabard-grade-a-2026',
+    name: 'NABARD Assistant Manager Grade A 2026',
+    source: 'https://ibpsreg.ibps.in/nabrdamdec26/',
+    checked: '2026-12-23',
+    closes: '2027-01-11',
+    livePhoto: true,
+    files: IBPS_FILES,
+  },
+  {
+    id: 'rcf-operator-trainee-2026',
+    name: 'RCF Operator (Chemical) Trainee 2026',
+    source: 'https://ibpsreg.ibps.in/rcflocedec26/',
+    checked: '2026-12-23',
+    closes: '2027-01-06',
+    livePhoto: true,
+    files: IBPS_FILES,
+  },
+  {
+    id: 'rcf-various-posts-2026',
+    name: 'RCF Various Posts, December 2026',
+    source: 'https://ibpsreg.ibps.in/rcflvapdec26/',
+    checked: '2026-12-23',
+    closes: '2027-01-02',
+    livePhoto: true,
+    files: IBPS_FILES,
+  },
+  {
+    id: 'sbi-rajbhasha-adhikari-2026',
+    name: 'SBI Rajbhasha Adhikari (SCO) 2026',
+    source: 'https://ibpsreg.ibps.in/sbirajmoct26/',
+    checked: '2026-12-23',
+    closes: '2026-12-30', // from the registration page; an older PDF there still says 20 December
+    livePhoto: true,
+    files: IBPS_FILES,
+  },
+  {
+    id: 'cmat-2027',
+    name: 'CMAT 2027',
+    source: 'https://cdnbbsr.s3waas.gov.in/s3a381c2c35c9157f6b67fd07d5a200ae1/uploads/2026/11/202611251159357847.pdf',
+    checked: '2026-12-23',
+    closes: '2026-12-28', // with a late fee; without it, 23 December (notice of 20 December 2026)
+    livePhoto: true,
+    files: {
+      photo: { minKB: 10, maxKB: 200, note: 'Use a recent colour photo on a white background, with 80% face, ears visible and no mask.' },
+      signature: { minKB: 10, maxKB: 50, note: 'It must be clearly legible.' },
+    },
+  },
+  {
+    id: 'rbi-grade-a-general-2026',
+    name: 'RBI Officers Grade A (General) 2026',
+    source: 'https://ibpsreg.ibps.in/rbiocsgaug26/',
+    checked: '2026-12-23',
+    closes: '2026-12-24',
+    livePhoto: true,
+    files: IBPS_FILES,
+  },
   {
     id: 'gate-2027',
     name: 'GATE 2027',
     source: 'https://gate2027.iitm.ac.in/photograph_and_signature',
     checked: '2026-12-23',
-    closed: true,
-    photo: { minKB: 5, maxKB: 600, minWidth: 200, maxWidth: 530, minHeight: 260, maxHeight: 690, minAspect: 0.66, maxAspect: 0.89 },
-    signature: { minKB: 3, maxKB: 300, minWidth: 250, maxWidth: 580, minHeight: 80, maxHeight: 180, minAspect: 2.75, maxAspect: 3.75 },
-    notes: {
-      photo: 'Crop so the face covers 60-70% of the picture.',
-      signature: 'Crop so the signature covers 70-80% of the picture.',
+    closes: '2026-10-16',
+    files: {
+      photo: { minKB: 5, maxKB: 600, minWidth: 200, maxWidth: 530, minHeight: 260, maxHeight: 690, minAspect: 0.66, maxAspect: 0.89, note: 'Crop so the face covers 60-70% of the picture.' },
+      signature: { minKB: 3, maxKB: 300, minWidth: 250, maxWidth: 580, minHeight: 80, maxHeight: 180, minAspect: 2.75, maxAspect: 3.75, note: 'Crop so the signature covers 70-80% of the picture.' },
     },
   },
 ]
+
+// Closing dates are in India time, wherever the visitor is.
+export function isClosed(exam, now = new Date()) {
+  return now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) > exam.closes
+}
+
+export function formatDate(iso) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+}

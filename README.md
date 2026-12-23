@@ -16,5 +16,9 @@ npm run build    # static site in dist/, ready for any static host
 | `src/check.js` | Compares a file with the limits |
 | `src/fix.js` | Crops, resizes, converts to JPG and reaches the KB range |
 | `src/App.vue` | The page |
+| `pages.js` | Creates one page per exam when building |
+
+To add an exam, read its official notice and add it to `src/rules.js`. Its page and menu entry are created automatically.
+
 
 If a fixed image is smaller than the minimum KB, the file is filled up with empty JPEG comment data. The picture doesn't change.
