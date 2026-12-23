@@ -36,6 +36,21 @@ const IBPS_FILES = {
 
 export const EXAMS = [
   {
+    id: 'cuet-pg-2027',
+    name: 'CUET PG 2027',
+    source: 'https://nta.gov.in/cms/uploads/Information_Bulletion_of_CUET_PG_2027_e9d18801d9.pdf',
+    checked: '2026-12-23',
+    closes: '2027-01-15',
+    closesAt: '23:50',
+    closesNote: 'Applying after 11 January costs a Rs. 500 late fee.',
+    livePhoto: true,
+    files: {
+      photo: { minKB: 10, maxKB: 200, note: 'Use a recent colour photo on a white background, with 80% face, ears visible and no mask.' },
+      // The 4 to 30 KB limit in the bulletin's sample form is for a scribe's signature.
+      signature: { minKB: 10, maxKB: 50, note: 'It must be clearly legible.' },
+    },
+  },
+  {
     id: 'nabard-grade-a-2026',
     name: 'NABARD Assistant Manager Grade A 2026',
     source: 'https://ibpsreg.ibps.in/nabrdamdec26/',

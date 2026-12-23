@@ -8,12 +8,12 @@ The checker, fixer and crop screen work in desktop Chrome with test images. Not 
 |------|-------|
 | Format, size, dimension and shape checks | Working |
 | Crop, resize and KB range | Working |
-| Exam rules | 11, from official sources: 10 were open on 23 December 2026, plus GATE 2027 (closed) |
+| Exam rules | 12, from official sources: 11 were open on 23 December 2026, plus GATE 2027 (closed) |
 | Page per exam | Working |
 | Real phones and real forms | Not tested |
 | Launch | Deployed on Vercel, not shared yet |
 
-**Next:** step 1 below, and a real phone and form test. Add new exams as they open: the open ones close between 24 December 2026 and 11 January 2027. The UPSC Civil Services 2027 notice is expected on 13 January 2027 (reported by coaching sites, not confirmed).
+**Next:** step 1 below, and a real phone and form test. Add new exams as they open: the open ones close between 24 December 2026 and 15 January 2027. The UPSC Civil Services 2027 notice is expected on 13 January 2027 (reported by coaching sites, not confirmed).
 
 **One line:** "Upload rejected? Drop your photo or signature here, see exactly why, and fix it in one click."
 
