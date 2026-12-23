@@ -1,20 +1,35 @@
 /* Photo-studio backdrop blue, form paper, blue-black ink and stamp-pad violet. */
 :root {
   color-scheme: light dark;
-  --backdrop: light-dark(#cfe3f5, #141d3b);
-  --studio: light-dark(#a9cdee, #2c4375);
-  --paper: light-dark(#ffffff, #1e2950);
-  --ink: light-dark(#1b2350, #eef3ff);
-  --soft: light-dark(#4b557f, #b9c4e6);
-  --line: light-dark(#bccbe4, #465588);
-  --violet: light-dark(#5a35b0, #c7b3ff);
-  --on-violet: light-dark(#ffffff, #1d1440);
-  --bad: light-dark(#b8253a, #ff9fa9);
-  --warn: light-dark(#855000, #ffcb7a);
-  --good: light-dark(#1a7042, #86e0ac);
+  --backdrop: #cfe3f5;
+  --studio: #a9cdee;
+  --paper: #ffffff;
+  --ink: #1b2350;
+  --soft: #4b557f;
+  --line: #bccbe4;
+  --violet: #5a35b0;
+  --on-violet: #ffffff;
+  --bad: #b8253a;
+  --warn: #855000;
+  --good: #1a7042;
   font: 400 1.0625rem/1.55 Mukta, system-ui, sans-serif;
   color: var(--ink);
   background: var(--backdrop);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --backdrop: #141d3b;
+    --studio: #2c4375;
+    --paper: #1e2950;
+    --ink: #eef3ff;
+    --soft: #b9c4e6;
+    --line: #465588;
+    --violet: #c7b3ff;
+    --on-violet: #1d1440;
+    --bad: #ff9fa9;
+    --warn: #ffcb7a;
+    --good: #86e0ac;
+  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -73,7 +88,7 @@ select { font-weight: 600; text-overflow: ellipsis; }
 .change { position: relative; display: inline-block; margin-top: 0.25rem; padding: 0.6rem; overflow: hidden; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Results */
-.outcome { overflow-x: clip; } /* the stamp starts larger than its final size */
+.outcome { overflow-x: hidden; overflow-x: clip; } /* the stamp starts larger than its final size */
 .outcome:not(:has(*)) { display: none; }
 .results { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.6rem; }
 .results li { display: flex; gap: 0.65rem; }

@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch }
 import { between, checkFile, cleanRule, ruleProblem } from './check.js'
 import { cropRect, drawCrop, fixImage, isEnlarged, targetAspect } from './fix.js'
 import { inspectFile } from './inspect.js'
-import { EXAMS, KINDS, daysLeft, formatDate, isClosed } from './rules.js'
+import { EXAMS, KINDS, daysLeft, formatClosing, formatDate, formatTime, isClosed } from './rules.js'
 
 const blank = () => ({ minKB: '', maxKB: '', minWidth: '', maxWidth: '', minHeight: '', maxHeight: '', minAspect: '', maxAspect: '' })
 const kind = ref('photo')
@@ -53,9 +53,9 @@ const boxShape = computed(() => {
 })
 const deadline = computed(() => {
   const days = daysLeft(exam.value)
-  if (days < 0) return `Applications closed on ${formatDate(exam.value.closes)}`
-  if (days === 0) return 'Today is the last day to apply'
-  return `Apply by ${formatDate(exam.value.closes)}, ${days === 1 ? '1 day' : `${days} days`} left`
+  if (isClosed(exam.value)) return `Applications closed on ${formatClosing(exam.value)}`
+  if (days === 0) return exam.value.closesAt ? `Applications close today at ${formatTime(exam.value.closesAt)} India time` : 'Today is the last day to apply'
+  return `Apply by ${formatClosing(exam.value)}, ${days === 1 ? '1 day' : `${days} days`} left`
 })
 const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
 const rect = computed(() => {

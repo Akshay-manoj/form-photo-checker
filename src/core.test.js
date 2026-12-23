@@ -4,7 +4,7 @@ import { checkFile, cleanRule, ruleProblem } from './check.js'
 import { byteRange, cropRect, fitToSize, isEnlarged, outputSize, padJpeg, targetAspect } from './fix.js'
 import { detectFormat, formatFromName } from './inspect.js'
 import { renderPage } from '../pages.js'
-import { EXAMS, KINDS, daysLeft, isClosed } from './rules.js'
+import { EXAMS, KINDS, daysLeft, formatClosing, formatTime, isClosed } from './rules.js'
 
 const good = { format: 'JPG', claimedFormat: 'JPG', bytes: 30_000, width: 200, height: 230 }
 const status = (info, rule) => Object.fromEntries(checkFile({ ...good, ...info }, rule).map((r) => [r.name, r.status]))
@@ -139,6 +139,7 @@ test('every exam preset has an official source and valid limits', () => {
     assert.match(exam.source, /^https:\/\//, exam.id)
     assert.match(exam.checked, /^\d{4}-\d{2}-\d{2}$/, exam.id)
     assert.match(exam.closes, /^\d{4}-\d{2}-\d{2}$/, exam.id)
+    if (exam.closesAt) assert.match(exam.closesAt, /^([01]\d|2[0-3]):[0-5]\d$/, exam.id)
     assert.match(exam.id, /^[a-z0-9-]+$/)
     for (const [kind, rule] of Object.entries(exam.files)) {
       assert.ok(KINDS[kind], exam.id)
@@ -154,6 +155,14 @@ test('closes an exam after its last day in India', () => {
   assert.equal(daysLeft(exam, new Date('2027-01-11T18:00:00Z')), 0)
   assert.equal(isClosed(exam, new Date('2027-01-11T18:00:00Z')), false) // 23:30 in India
   assert.equal(isClosed(exam, new Date('2027-01-11T19:00:00Z')), true) // 00:30 the next day
+})
+
+test('closes an exam at its closing time in India', () => {
+  const exam = { closes: '2026-12-24', closesAt: '18:00' }
+  assert.equal(isClosed(exam, new Date('2026-12-24T12:29:00Z')), false) // 17:59 in India
+  assert.equal(isClosed(exam, new Date('2026-12-24T12:30:00Z')), true) // 18:00
+  assert.equal(formatClosing(exam), '24 December 2026, 6:00 PM')
+  assert.deepEqual(['00:05', '12:00', '17:00'].map(formatTime), ['12:05 AM', '12:00 PM', '5:00 PM'])
 })
 
 test('exam pages carry their own title and rules', () => {

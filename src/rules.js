@@ -7,6 +7,7 @@
 //   source: 'https://...',        official page or PDF with the rules
 //   checked: '2026-12-23',        the day you last read it
 //   closes: '2027-01-31',         last day to apply
+//   closesAt: '17:00',            optional closing time in India, if the notice gives one
 //   closesNote: 'A late fee...', optional, shown next to the last day
 //   livePhoto: true,              the form also takes a photo with the camera
 //   files: { photo: { minKB: 20, maxKB: 50, ... , note: 'a rule this tool cannot check' } },
@@ -49,6 +50,7 @@ export const EXAMS = [
     source: 'https://ibpsreg.ibps.in/rcflocedec26/',
     checked: '2026-12-23',
     closes: '2027-01-06',
+    closesAt: '17:00',
     livePhoto: true,
     files: IBPS_FILES,
   },
@@ -58,6 +60,7 @@ export const EXAMS = [
     source: 'https://ibpsreg.ibps.in/rcflvapdec26/',
     checked: '2026-12-23',
     closes: '2027-01-02',
+    closesAt: '17:00',
     livePhoto: true,
     files: IBPS_FILES,
   },
@@ -66,7 +69,8 @@ export const EXAMS = [
     name: 'SBI Rajbhasha Adhikari (SCO) 2026',
     source: 'https://ibpsreg.ibps.in/sbirajmoct26/',
     checked: '2026-12-23',
-    closes: '2026-12-30', // from the registration page; an older PDF there still says 20 December
+    closes: '2026-12-30',
+    closesNote: 'That date is on the registration page, but its PDF notice says 20 December, so check before you rely on it.',
     livePhoto: true,
     files: IBPS_FILES,
   },
@@ -89,6 +93,7 @@ export const EXAMS = [
     source: 'https://ibpsreg.ibps.in/rbiocsgaug26/',
     checked: '2026-12-23',
     closes: '2026-12-24',
+    closesAt: '18:00',
     livePhoto: true,
     files: IBPS_FILES,
   },
@@ -105,14 +110,24 @@ export const EXAMS = [
   },
 ]
 
-// Closing dates are in India time, wherever the visitor is.
-// 0 means today is the last day, and below 0 means closed.
+// Closing dates and times are in India time, wherever the visitor is.
+export function isClosed(exam, now = new Date()) {
+  return now.getTime() >= Date.parse(`${exam.closes}T${exam.closesAt ?? '24:00'}:00+05:30`)
+}
+
+// 0 means today is the last day.
 export function daysLeft(exam, now = new Date()) {
   const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
   return Math.round((Date.parse(exam.closes) - Date.parse(today)) / 86_400_000)
 }
 
-export const isClosed = (exam, now) => daysLeft(exam, now) < 0
+export function formatTime(time) {
+  const [hour, minute] = time.split(':').map(Number)
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`
+}
+
+// Such as "24 December 2026, 6:00 PM"
+export const formatClosing = (exam) => formatDate(exam.closes) + (exam.closesAt ? `, ${formatTime(exam.closesAt)}` : '')
 
 export function formatDate(iso) {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })

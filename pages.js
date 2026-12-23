@@ -1,7 +1,7 @@
 // Adds the exam list to the home page and creates one page per exam,
 // with the rules as plain HTML so search engines and people without JavaScript can read them.
 import { between } from './src/check.js'
-import { EXAMS, KINDS, formatDate } from './src/rules.js'
+import { EXAMS, KINDS, formatClosing, formatDate } from './src/rules.js'
 
 const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
@@ -21,12 +21,12 @@ function examContent(exam) {
 <div class="scroll"><table><thead><tr><th>File (JPG)</th><th>File size</th><th>Width × height in pixels</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
 <ul>${notes.join('')}</ul>
 ${exam.livePhoto ? '<p>The form also takes a live photo with your camera. This tool can\'t replace that step.</p>' : ''}
-<p>Last day to apply: ${formatDate(exam.closes)}. ${exam.closesNote ? escape(exam.closesNote) + ' ' : ''}Rules read from the <a href="${escape(exam.source)}" rel="noopener">official source</a> on ${formatDate(exam.checked)}. Dates and rules can change, so check there before you apply.</p>
+<p>Last day to apply: ${formatClosing(exam)}. ${exam.closesNote ? escape(exam.closesNote) + ' ' : ''}Rules read from the <a href="${escape(exam.source)}" rel="noopener">official source</a> on ${formatDate(exam.checked)}. Dates and rules can change, so check there before you apply.</p>
 <p><a href="/">All exams</a></p>`
 }
 
 const homeContent = () => `<h2>Exam photo and signature sizes</h2>
-<ul class="exams">${EXAMS.map((e) => `<li><a href="/exams/${e.id}/">${escape(e.name)}</a> <span>Last day: ${formatDate(e.closes)}</span></li>`).join('')}</ul>`
+<ul class="exams">${EXAMS.map((e) => `<li><a href="/exams/${e.id}/">${escape(e.name)}</a> <span>Last day: ${formatClosing(e)}</span></li>`).join('')}</ul>`
 
 export function renderPage(html, exam) {
   const content = html.replace('<!--page-content-->', () => (exam ? examContent(exam) : homeContent()))
