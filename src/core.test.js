@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { checkFile, cleanRule, ruleProblem } from './check.js'
+import { byteRange, cropRect, fitToSize, outputSize, padJpeg, targetAspect } from './fix.js'
+import { detectFormat, formatFromName } from './inspect.js'
+import { EXAMS } from './rules.js'
+
+const good = { format: 'JPG', claimedFormat: 'JPG', bytes: 30_000, width: 200, height: 230 }
+const status = (info, rule) => Object.fromEntries(checkFile({ ...good, ...info }, rule).map((r) => [r.name, r.status]))
+
+test('detects the real format', () => {
+  const bytes = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0))
+  assert.equal(detectFormat(bytes('\xff\xd8\xff\xe0')), 'JPG')
+  assert.equal(detectFormat(bytes('\x89PNG\r\n')), 'PNG')
+  assert.equal(detectFormat(bytes('RIFF1234WEBP')), 'WebP')
+  assert.equal(detectFormat(bytes('\0\0\0\x18ftypheic')), 'HEIC')
+  assert.equal(detectFormat(bytes('hello')), null)
+  assert.equal(formatFromName('Me.JPEG'), 'JPG')
+  assert.equal(formatFromName('noextension'), null)
+})
+
+test('catches a PNG renamed to .jpg', () => {
+  const [result] = checkFile({ ...good, format: 'PNG' }, {})
+  assert.equal(result.status, 'fail')
+  assert.match(result.text, /really a PNG/)
+})
+
+test('checks size in both directions, and warns at the edge', () => {
+  const rule = { minKB: 20, maxKB: 50 }
+  assert.equal(status({}, rule)['File size'], 'pass')
+  assert.equal(status({ bytes: 52_000 }, rule)['File size'], 'fail')
+  assert.equal(status({ bytes: 50_500 }, rule)['File size'], 'warn')
+  assert.equal(status({ bytes: 20_200 }, rule)['File size'], 'warn')
+  assert.equal(status({ bytes: 9_000 }, rule)['File size'], 'fail')
+  assert.equal(status({ bytes: 9_000 }, { maxKB: 50 })['File size'], 'pass')
+})
+
+test('checks dimensions only when the rule has them', () => {
+  assert.deepEqual(status({}, {}), { Format: 'pass' })
+  assert.equal(status({}, { minWidth: 200, maxWidth: 200 }).Width, 'pass')
+  assert.equal(status({}, { maxHeight: 200 }).Height, 'fail')
+})
+
+test('rejects limits that make no sense', () => {
+  assert.deepEqual(cleanRule({ minKB: '', maxKB: 50 }), { maxKB: 50 })
+  assert.equal(ruleProblem({ minKB: 20, maxKB: 50 }), null)
+  assert.match(ruleProblem({ minKB: 60, maxKB: 50 }), /larger/)
+  assert.match(ruleProblem({ maxKB: 0 }), /more than 0/)
+})
+
+test('crops to the required shape and stays inside the image', () => {
+  const image = { width: 4000, height: 3000 }
+  const rule = { minWidth: 200, maxWidth: 200, minHeight: 230, maxHeight: 230 }
+  for (const view of [{}, { zoom: 3, x: 0, y: 1 }, { zoom: 2, x: 1, y: 0 }]) {
+    const rect = cropRect(image, targetAspect(image, rule), view)
+    assert.ok(rect.x >= 0 && rect.y >= 0)
+    assert.ok(rect.x + rect.width <= 4000.001 && rect.y + rect.height <= 3000.001)
+    assert.deepEqual(outputSize(rect, rule), { width: 200, height: 230 })
+  }
+  assert.equal(targetAspect(image, {}), 4 / 3)
+})
+
+// A stand-in for the browser's JPEG encoder: bigger and better images take more bytes.
+const fakeEncode = (detail) => async (w, h, q) => {
+  const bytes = new Uint8Array(Math.round(600 + w * h * q * detail))
+  bytes.set([0xff, 0xd8, 0xff, 0xe0, 0, 16])
+  return bytes
+}
+
+test('always lands inside the size range', async () => {
+  const image = { width: 4000, height: 3000 }
+  const cases = [
+    [{ minKB: 20, maxKB: 50 }, 0.5],
+    [{ minKB: 10, maxKB: 20, minWidth: 140, maxWidth: 140, minHeight: 60, maxHeight: 60 }, 0.1],
+    [{ minKB: 4, maxKB: 5, minWidth: 240, maxWidth: 480, minHeight: 320, maxHeight: 640 }, 0.2],
+    [{ minKB: 100, maxKB: 300, maxWidth: 100, maxHeight: 100 }, 0.1],
+  ]
+  for (const [rule, detail] of cases) {
+    const result = await fitToSize(fakeEncode(detail), cropRect(image, targetAspect(image, rule)), rule)
+    const { min, max } = byteRange(rule)
+    assert.ok(result.bytes.length >= min && result.bytes.length <= max, `${result.bytes.length} not in ${min}-${max}`)
+    const checks = checkFile({ ...good, bytes: result.bytes.length, width: result.width, height: result.height }, rule)
+    assert.ok(checks.every((c) => c.status === 'pass'), JSON.stringify(checks))
+  }
+})
+
+test('says so when the limits are impossible', async () => {
+  const rule = { maxKB: 1, minWidth: 2000, minHeight: 2000 }
+  await assert.rejects(fitToSize(fakeEncode(0.5), cropRect({ width: 3000, height: 3000 }, 1), rule), /can't fit/)
+})
+
+test('padding reaches the target and keeps the JPEG structure', () => {
+  const jpeg = new Uint8Array(100)
+  jpeg.set([0xff, 0xd8, 0xff, 0xe0, 0, 16])
+  jpeg.set([0xff, 0xdb], 20)
+  const padded = padJpeg(jpeg, 200_000)
+  assert.ok(padded.length >= 200_000 && padded.length < 200_004)
+  let at = 20
+  while (padded[at + 1] === 0xfe) at += 2 + padded[at + 2] * 256 + padded[at + 3]
+  assert.deepEqual([padded[at], padded[at + 1]], [0xff, 0xdb])
+})
+
+test('every exam preset has an official source and valid limits', () => {
+  for (const exam of EXAMS) {
+    assert.match(exam.source, /^https:\/\//, exam.id)
+    assert.match(exam.checked, /^\d{4}-\d{2}-\d{2}$/, exam.id)
+    for (const rule of [exam.photo, exam.signature].filter(Boolean)) assert.equal(ruleProblem(rule), null, exam.id)
+  }
+})

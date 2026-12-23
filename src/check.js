@@ -1,0 +1,66 @@
+const FIELDS = ['minKB', 'maxKB', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight']
+
+// Drops blank fields, so an empty input means "no limit".
+export function cleanRule(input) {
+  return Object.fromEntries(FIELDS.filter((f) => typeof input[f] === 'number').map((f) => [f, input[f]]))
+}
+
+// Returns a message if the limits make no sense, otherwise null.
+export function ruleProblem(rule) {
+  if (FIELDS.some((f) => f in rule && !(rule[f] > 0))) return 'Limits must be more than 0.'
+  for (const [name, min, max] of [['size', 'minKB', 'maxKB'], ['width', 'minWidth', 'maxWidth'], ['height', 'minHeight', 'maxHeight']]) {
+    if (rule[min] > rule[max]) return `The minimum ${name} is larger than the maximum.`
+  }
+  return null
+}
+
+const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`
+const between = (min, max, unit) => {
+  if (min === max) return `exactly ${min} ${unit}`
+  if (min === undefined) return `at most ${max} ${unit}`
+  if (max === undefined) return `at least ${min} ${unit}`
+  return `${min} to ${max} ${unit}`
+}
+
+// info: { format, claimedFormat, bytes, width, height }
+// Returns [{ name, status: 'pass' | 'warn' | 'fail', text }]
+export function checkFile(info, rule) {
+  const results = [checkFormat(info)]
+
+  if (rule.minKB || rule.maxKB) {
+    const { bytes } = info
+    const need = `Needs ${between(rule.minKB, rule.maxKB, 'KB')}.`
+    // Sites count 1 KB as either 1000 or 1024 bytes. Between the two, some will accept and some won't.
+    let status = 'pass'
+    let text = `${kb(bytes)}. ${need}`
+    if (bytes > rule.maxKB * 1024) [status, text] = ['fail', `${kb(bytes)} is too big. ${need}`]
+    else if (bytes < rule.minKB * 1000) [status, text] = ['fail', `${kb(bytes)} is too small. ${need}`]
+    else if (bytes > rule.maxKB * 1000 || bytes < rule.minKB * 1024) {
+      ;[status, text] = ['warn', `${kb(bytes)} is right at the limit, so some sites may reject it. ${need}`]
+    }
+    results.push({ name: 'File size', status, text })
+  }
+
+  for (const [name, value, min, max] of [
+    ['Width', info.width, rule.minWidth, rule.maxWidth],
+    ['Height', info.height, rule.minHeight, rule.maxHeight],
+  ]) {
+    if (!min && !max) continue
+    const need = `Needs ${between(min, max, 'px')}.`
+    const problem = value < min ? ' is too small' : value > max ? ' is too large' : ''
+    results.push({ name, status: problem ? 'fail' : 'pass', text: `${value} px${problem}. ${need}` })
+  }
+  return results
+}
+
+function checkFormat({ format, claimedFormat }) {
+  const name = 'Format'
+  if (format !== 'JPG') {
+    const disguised = claimedFormat === 'JPG' ? ' even though its name ends in .jpg' : ''
+    return { name, status: 'fail', text: `This is really a ${format} file${disguised}. Most forms only accept JPG.` }
+  }
+  if (claimedFormat !== 'JPG') {
+    return { name, status: 'warn', text: 'This is a JPG, but its name doesn\'t end in .jpg, so some sites may reject it.' }
+  }
+  return { name, status: 'pass', text: 'This is a real JPG file.' }
+}
