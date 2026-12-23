@@ -8,12 +8,12 @@ The checker, fixer and crop screen work in desktop Chrome with test images. Not 
 |------|-------|
 | Format, size, dimension and shape checks | Working |
 | Crop, resize and KB range | Working |
-| Exam rules | 7, from official sources: 6 were open on 23 December 2026, plus GATE 2027 (closed) |
+| Exam rules | 11, from official sources: 10 were open on 23 December 2026, plus GATE 2027 (closed) |
 | Page per exam | Working |
 | Real phones and real forms | Not tested |
 | Launch | Deployed on Vercel, not shared yet |
 
-**Next:** step 1 below, and a real phone and form test. Add new exams as they open: the listed ones close between 24 December and 11 January. The UPSC Civil Services 2027 notice is expected on 13 January 2027 (reported by coaching sites, not confirmed).
+**Next:** step 1 below, and a real phone and form test. Add new exams as they open: the open ones close between 24 December 2026 and 11 January 2027. The UPSC Civil Services 2027 notice is expected on 13 January 2027 (reported by coaching sites, not confirmed).
 
 **One line:** "Upload rejected? Drop your photo or signature here, see exactly why, and fix it in one click."
 
@@ -86,7 +86,7 @@ Do these in order, and finish each one before the next.
   - Done when a large phone photo becomes 20-50 KB and passes its own check
 - [ ] **Crop:** drag and zoom to the required shape
   - Done when it works by touch on a phone
-- [ ] **Exam rules:** add the 5 exams to `rules.js` with source links
+- [x] **Exam rules:** add the 5 exams to `rules.js` with source links
   - Done when someone else has compared each rule with the official notice
 - [ ] **Real devices:** test on an Android phone and an iPhone
   - Done when a fixed file is accepted by a real form
