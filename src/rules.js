@@ -7,6 +7,7 @@
 //   source: 'https://...',        official page or PDF with the rules
 //   checked: '2026-12-23',        the day you last read it
 //   closes: '2027-01-31',         last day to apply
+//   closesNote: 'A late fee...', optional, shown next to the last day
 //   livePhoto: true,              the form also takes a photo with the camera
 //   files: { photo: { minKB: 20, maxKB: 50, ... , note: 'a rule this tool cannot check' } },
 // }
@@ -74,7 +75,8 @@ export const EXAMS = [
     name: 'CMAT 2027',
     source: 'https://cdnbbsr.s3waas.gov.in/s3a381c2c35c9157f6b67fd07d5a200ae1/uploads/2026/11/202611251159357847.pdf',
     checked: '2026-12-23',
-    closes: '2026-12-28', // with a late fee; without it, 23 December (notice of 20 December 2026)
+    closes: '2026-12-28', // extended by the notice of 20 December 2026
+    closesNote: 'Applying after 23 December costs a Rs. 500 late fee.',
     livePhoto: true,
     files: {
       photo: { minKB: 10, maxKB: 200, note: 'Use a recent colour photo on a white background, with 80% face, ears visible and no mask.' },
@@ -104,9 +106,13 @@ export const EXAMS = [
 ]
 
 // Closing dates are in India time, wherever the visitor is.
-export function isClosed(exam, now = new Date()) {
-  return now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) > exam.closes
+// 0 means today is the last day, and below 0 means closed.
+export function daysLeft(exam, now = new Date()) {
+  const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  return Math.round((Date.parse(exam.closes) - Date.parse(today)) / 86_400_000)
 }
+
+export const isClosed = (exam, now) => daysLeft(exam, now) < 0
 
 export function formatDate(iso) {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })

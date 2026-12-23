@@ -4,7 +4,7 @@ import { checkFile, cleanRule, ruleProblem } from './check.js'
 import { byteRange, cropRect, fitToSize, isEnlarged, outputSize, padJpeg, targetAspect } from './fix.js'
 import { detectFormat, formatFromName } from './inspect.js'
 import { renderPage } from '../pages.js'
-import { EXAMS, KINDS, isClosed } from './rules.js'
+import { EXAMS, KINDS, daysLeft, isClosed } from './rules.js'
 
 const good = { format: 'JPG', claimedFormat: 'JPG', bytes: 30_000, width: 200, height: 230 }
 const status = (info, rule) => Object.fromEntries(checkFile({ ...good, ...info }, rule).map((r) => [r.name, r.status]))
@@ -150,6 +150,8 @@ test('every exam preset has an official source and valid limits', () => {
 
 test('closes an exam after its last day in India', () => {
   const exam = { closes: '2027-01-11' }
+  assert.equal(daysLeft(exam, new Date('2026-12-23T12:00:00Z')), 19)
+  assert.equal(daysLeft(exam, new Date('2027-01-11T18:00:00Z')), 0)
   assert.equal(isClosed(exam, new Date('2027-01-11T18:00:00Z')), false) // 23:30 in India
   assert.equal(isClosed(exam, new Date('2027-01-11T19:00:00Z')), true) // 00:30 the next day
 })

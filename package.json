@@ -13,6 +13,8 @@
     "test": "node --test src/core.test.js"
   },
   "dependencies": {
+    "@fontsource-variable/baloo-2": "^5.3.1",
+    "@fontsource/mukta": "^5.3.1",
     "vue": "^3.5.48"
   },
   "devDependencies": {
