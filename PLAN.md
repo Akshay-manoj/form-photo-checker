@@ -2,17 +2,17 @@
 
 ## Status (2026-12-23)
 
-Building is paused. There is an early draft in `src/`, made with Vite and Vue.
+The checker, fixer and crop screen work in desktop Chrome with test images. Not yet tried on a real phone or a real exam form.
 
 | Part | State |
 |------|-------|
-| Format, size and dimension checks | Drafted, logic tests pass |
-| Crop, resize and KB range | Drafted, logic tests pass, **not confirmed in a real browser** |
-| Page | Drafted, builds, **not confirmed in a real browser** |
-| Exam rules | None added |
+| Format, size, dimension and shape checks | Working |
+| Crop, resize and KB range | Working |
+| Exam rules | 1 of 5: GATE 2027, from the official page, but its applications are closed |
+| Real phones and real forms | Not tested |
 | Launch | Not started |
 
-**Next:** step 1 below, before writing more code.
+**Next:** step 1 below, and rules for exams that are open or opening soon. The UPSC Civil Services 2027 notice is expected on 13 January 2027 (reported by coaching sites, not confirmed).
 
 **One line:** "Upload rejected? Drop your photo or signature here, see exactly why, and fix it in one click."
 
@@ -79,9 +79,9 @@ src/
 ### 2. Build
 Do these in order, and finish each one before the next.
 
-- [ ] **Check only:** choose a file, enter limits, see pass or fail for each rule
+- [x] **Check only:** choose a file, enter limits, see pass or fail for each rule
   - Done when a PNG renamed to `.jpg` is caught
-- [ ] **Fix:** resize, convert to JPG and reach the KB range
+- [x] **Fix:** resize, convert to JPG and reach the KB range
   - Done when a large phone photo becomes 20-50 KB and passes its own check
 - [ ] **Crop:** drag and zoom to the required shape
   - Done when it works by touch on a phone

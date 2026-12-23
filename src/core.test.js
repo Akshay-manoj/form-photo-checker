@@ -41,6 +41,13 @@ test('checks dimensions only when the rule has them', () => {
   assert.equal(status({}, { maxHeight: 200 }).Height, 'fail')
 })
 
+test('checks the shape', () => {
+  const rule = { minAspect: 0.66, maxAspect: 0.89 }
+  assert.equal(status({ width: 300, height: 400 }, rule).Shape, 'pass')
+  assert.equal(status({ width: 400, height: 400 }, rule).Shape, 'fail')
+  assert.equal(status({ width: 200, height: 400 }, rule).Shape, 'fail')
+})
+
 test('rejects limits that make no sense', () => {
   assert.deepEqual(cleanRule({ minKB: '', maxKB: 50 }), { maxKB: 50 })
   assert.equal(ruleProblem({ minKB: 20, maxKB: 50 }), null)
@@ -81,6 +88,21 @@ test('always lands inside the size range', async () => {
     assert.ok(result.bytes.length >= min && result.bytes.length <= max, `${result.bytes.length} not in ${min}-${max}`)
     const checks = checkFile({ ...good, bytes: result.bytes.length, width: result.width, height: result.height }, rule)
     assert.ok(checks.every((c) => c.status === 'pass'), JSON.stringify(checks))
+  }
+})
+
+test('fixes images of any shape for every exam preset', async () => {
+  for (const exam of EXAMS) {
+    for (const rule of [exam.photo, exam.signature].filter(Boolean)) {
+      for (const [width, height] of [[4000, 3000], [3000, 4000], [1000, 1000], [3001, 401], [97, 53], [401, 3001]]) {
+        for (const detail of [0.05, 1.5]) {
+          const image = { width, height }
+          const result = await fitToSize(fakeEncode(detail), cropRect(image, targetAspect(image, rule)), rule)
+          const checks = checkFile({ ...good, bytes: result.bytes.length, width: result.width, height: result.height }, rule)
+          assert.ok(checks.every((c) => c.status === 'pass'), `${exam.id} ${width}x${height}: ${JSON.stringify(checks)}`)
+        }
+      }
+    }
   }
 })
 

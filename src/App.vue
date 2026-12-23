@@ -5,7 +5,7 @@ import { cropRect, drawCrop, fixImage, outputSize, targetAspect } from './fix.js
 import { inspectFile } from './inspect.js'
 import { EXAMS } from './rules.js'
 
-const blank = () => ({ minKB: '', maxKB: '', minWidth: '', maxWidth: '', minHeight: '', maxHeight: '' })
+const blank = () => ({ minKB: '', maxKB: '', minWidth: '', maxWidth: '', minHeight: '', maxHeight: '', minAspect: '', maxAspect: '' })
 const kind = ref('photo')
 const limits = reactive({ photo: blank(), signature: blank() })
 const examId = ref('')
@@ -25,7 +25,7 @@ const results = computed(() => (loaded.value && !limitProblem.value ? checkFile(
 const verdict = computed(() => {
   if (results.value.some((r) => r.status === 'fail')) return 'This file has problems'
   if (results.value.some((r) => r.status === 'warn')) return 'This file might be rejected'
-  return 'This file matches the limits you entered'
+  return 'This file matches the limits above'
 })
 const rect = computed(() => {
   if (!loaded.value || limitProblem.value) return null
@@ -132,16 +132,17 @@ const icons = { pass: '✓', warn: '!', fail: '✕' }
     </header>
 
     <fieldset :disabled="working">
-      <legend>1. Enter the limits from your form</legend>
+      <legend>1. Choose your exam or enter its limits</legend>
       <label v-if="EXAMS.length" class="wide">
         Exam
         <select v-model="examId" @change="applyExam">
           <option value="">Enter my own limits</option>
-          <option v-for="e in EXAMS" :key="e.id" :value="e.id">{{ e.name }}</option>
+          <option v-for="e in EXAMS" :key="e.id" :value="e.id">{{ e.name }}{{ e.closed ? ' (applications closed)' : '' }}</option>
         </select>
       </label>
       <p v-if="exam">
-        <a :href="exam.source" target="_blank" rel="noopener">Official rules</a>, last checked {{ exam.checked }}
+        <a :href="exam.source" target="_blank" rel="noopener">Official rules</a>, last checked {{ exam.checked }}.
+        <template v-if="exam.notes?.[kind]">Also check yourself: {{ exam.notes[kind] }}</template>
       </p>
       <div class="kinds">
         <label><input v-model="kind" type="radio" value="photo" /> Photo</label>
@@ -149,11 +150,11 @@ const icons = { pass: '✓', warn: '!', fail: '✕' }
       </div>
       <div v-for="[title, unit, min, max] in [['File size', 'KB', 'minKB', 'maxKB'], ['Width', 'px', 'minWidth', 'maxWidth'], ['Height', 'px', 'minHeight', 'maxHeight']]" :key="title" class="range">
         <span>{{ title }} ({{ unit }})</span>
-        <input v-model.number="limits[kind][min]" type="number" min="1" inputmode="decimal" placeholder="Min" :aria-label="`Minimum ${title.toLowerCase()} in ${unit}`" />
+        <input v-model.number="limits[kind][min]" :readonly="!!exam" type="number" min="1" inputmode="decimal" placeholder="Min" :aria-label="`Minimum ${title.toLowerCase()} in ${unit}`" />
         <span>to</span>
-        <input v-model.number="limits[kind][max]" type="number" min="1" inputmode="decimal" placeholder="Max" :aria-label="`Maximum ${title.toLowerCase()} in ${unit}`" />
+        <input v-model.number="limits[kind][max]" :readonly="!!exam" type="number" min="1" inputmode="decimal" placeholder="Max" :aria-label="`Maximum ${title.toLowerCase()} in ${unit}`" />
       </div>
-      <p class="hint">Leave a box empty if your form doesn't mention it. For an exact size, enter the same number twice.</p>
+      <p v-if="!exam" class="hint">Leave a box empty if your form doesn't mention it. For an exact size, enter the same number twice.</p>
       <p v-if="limitProblem" class="error" role="alert">{{ limitProblem }}</p>
     </fieldset>
 

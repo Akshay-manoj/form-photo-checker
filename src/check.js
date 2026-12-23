@@ -1,4 +1,4 @@
-const FIELDS = ['minKB', 'maxKB', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight']
+const FIELDS = ['minKB', 'maxKB', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'minAspect', 'maxAspect']
 
 // Drops blank fields, so an empty input means "no limit".
 export function cleanRule(input) {
@@ -8,7 +8,7 @@ export function cleanRule(input) {
 // Returns a message if the limits make no sense, otherwise null.
 export function ruleProblem(rule) {
   if (FIELDS.some((f) => f in rule && !(rule[f] > 0))) return 'Limits must be more than 0.'
-  for (const [name, min, max] of [['size', 'minKB', 'maxKB'], ['width', 'minWidth', 'maxWidth'], ['height', 'minHeight', 'maxHeight']]) {
+  for (const [name, min, max] of [['size', 'minKB', 'maxKB'], ['width', 'minWidth', 'maxWidth'], ['height', 'minHeight', 'maxHeight'], ['shape', 'minAspect', 'maxAspect']]) {
     if (rule[min] > rule[max]) return `The minimum ${name} is larger than the maximum.`
   }
   return null
@@ -49,6 +49,14 @@ export function checkFile(info, rule) {
     const need = `Needs ${between(min, max, 'px')}.`
     const problem = value < min ? ' is too small' : value > max ? ' is too large' : ''
     results.push({ name, status: problem ? 'fail' : 'pass', text: `${value} px${problem}. ${need}` })
+  }
+
+  // Aspect is width divided by height: below 1 is tall, above 1 is wide.
+  if (rule.minAspect || rule.maxAspect) {
+    const aspect = info.width / info.height
+    const problem = aspect < rule.minAspect ? 'Too narrow' : aspect > rule.maxAspect ? 'Too wide' : ''
+    const need = `Width must be ${between(rule.minAspect, rule.maxAspect, 'times the height')}.`
+    results.push({ name: 'Shape', status: problem ? 'fail' : 'pass', text: `${problem || 'Fits'} (${aspect.toFixed(2)}). ${need}` })
   }
   return results
 }

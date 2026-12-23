@@ -12,7 +12,10 @@ function sizeLimits(rule) {
 // The allowed shape closest to the original image.
 export function targetAspect(image, rule) {
   const { minW, maxW, minH, maxH } = sizeLimits(rule)
-  return clamp(image.width / image.height, minW / maxH, maxW / minH)
+  // Stay 1% inside the shape limits, because rounding to whole pixels shifts the shape slightly.
+  const min = Math.max(minW / maxH, (rule.minAspect ?? 0) * 1.01)
+  const max = Math.min(maxW / minH, (rule.maxAspect ?? Infinity) / 1.01)
+  return clamp(image.width / image.height, min, max)
 }
 
 // The part of the image to keep. x and y run from 0 (left, top) to 1 (right, bottom).
@@ -47,6 +50,7 @@ const WORST = 0.1
 // Finds the best-looking version that fits the size limit.
 export async function fitToSize(encode, rect, rule) {
   const { min, max } = byteRange(rule)
+  const padTo = Math.min(max, Math.ceil(min * 1.02)) // a little above the minimum, not right on it
   let size = outputSize(rect, rule)
   let scale = 1
   let floor = READABLE
@@ -66,7 +70,7 @@ export async function fitToSize(encode, rect, rule) {
         }
       }
     }
-    if (best.length <= max) return { ...size, bytes: best.length < min ? padJpeg(best, min) : best }
+    if (best.length <= max) return { ...size, bytes: best.length < min ? padJpeg(best, padTo) : best }
 
     // Too big even at the lowest quality, so use fewer pixels if the rule allows it.
     scale *= clamp(Math.sqrt(max / best.length) * 0.95, 0.3, 0.9)
