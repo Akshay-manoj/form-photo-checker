@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { checkFile, cleanRule, ruleProblem } from './check.js'
 import { byteRange, cropRect, fitToSize, isEnlarged, outputSize, padJpeg, targetAspect } from './fix.js'
 import { detectFormat, formatFromName } from './inspect.js'
-import { renderPage } from '../pages.js'
+import { renderPage, sitemap } from '../pages.js'
 import { EXAMS, KINDS, daysLeft, formatClosing, formatTime, isClosed } from './rules.js'
 
 const good = { format: 'JPG', claimedFormat: 'JPG', bytes: 30_000, width: 200, height: 230 }
@@ -166,10 +166,16 @@ test('closes an exam at its closing time in India', () => {
 })
 
 test('exam pages carry their own title and rules', () => {
-  const html = '<title>Home</title><meta name="description" content="x" /><!--page-content-->'
+  const html = '<title>Home</title><meta name="description" content="x" /><!--page-meta--><!--page-content-->'
   const page = renderPage(html, EXAMS.find((e) => e.id === 'nabard-grade-a-2026'))
   assert.match(page, /<title>NABARD.*photo and signature size/)
   assert.match(page, /20 to 50 KB<\/td><td>200 × 230 \(preferred\)/)
   assert.match(page, /11 January 2027/)
-  for (const exam of EXAMS) assert.ok(renderPage(html).includes(`/exams/${exam.id}/`))
+  assert.match(page, /rel="canonical" href="https:[^"]*\/exams\/nabard-grade-a-2026\/"/)
+  assert.match(page, /og:title" content="NABARD/)
+  assert.match(renderPage(html), /og:image" content="https:[^"]*\/preview\.png"/)
+  for (const exam of EXAMS) {
+    assert.ok(renderPage(html).includes(`/exams/${exam.id}/`))
+    assert.ok(sitemap().includes(`/exams/${exam.id}/</loc>`))
+  }
 })

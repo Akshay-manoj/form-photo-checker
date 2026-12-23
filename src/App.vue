@@ -57,6 +57,11 @@ const deadline = computed(() => {
   if (days === 0) return exam.value.closesAt ? `Applications close today at ${formatTime(exam.value.closesAt)} India time` : 'Today is the last day to apply'
   return `Apply by ${formatClosing(exam.value)}, ${days === 1 ? '1 day' : `${days} days`} left`
 })
+const shareLink = computed(() => {
+  const page = `${location.origin}${exam.value ? `/exams/${exam.value.id}/` : '/'}`
+  const form = exam.value ? `${exam.value.name} form` : 'Exam form'
+  return `https://wa.me/?text=${encodeURIComponent(`${form} rejecting your photo or signature? This free tool checks and fixes the size: ${page}`)}`
+})
 const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
 const rect = computed(() => {
   if (!loaded.value || limitProblem.value) return null
@@ -271,6 +276,7 @@ const icons = { pass: '✓', warn: '!', fail: '✕' }
           <a class="button" :href="fixed.url" :download="fixed.name">Download {{ fixed.name }}</a>
           <button v-if="fits && nextKind" class="quiet" @click="goToNext">Next: {{ KINDS[nextKind].toLowerCase() }}</button>
           <p v-else-if="fits && exam">You've fixed every file we list for this form.</p>
+          <a v-if="fits" class="button quiet" :href="shareLink" target="_blank" rel="noopener">Share this tool on WhatsApp</a>
         </div>
 
         <div v-else-if="results.length" aria-live="polite">

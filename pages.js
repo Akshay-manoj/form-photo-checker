@@ -3,6 +3,10 @@
 import { between } from './src/check.js'
 import { EXAMS, KINDS, formatClosing, formatDate } from './src/rules.js'
 
+// Link previews, the sitemap and canonical links need full addresses. Change this if the site moves.
+const SITE = 'https://form-photo-checker.vercel.app'
+const pageUrl = (exam) => (exam ? `${SITE}/exams/${exam.id}/` : `${SITE}/`)
+
 const escape = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
 function pixels(rule) {
@@ -28,12 +32,41 @@ ${exam.livePhoto ? '<p>The form also takes a live photo with your camera. This t
 const homeContent = () => `<h2>Exam photo and signature sizes</h2>
 <ul class="exams">${EXAMS.map((e) => `<li><a href="/exams/${e.id}/">${escape(e.name)}</a> <span>Last day: ${formatClosing(e)}</span></li>`).join('')}</ul>`
 
+// The card that WhatsApp, Telegram and others show for a shared link.
+function previewTags(title, description, exam) {
+  const tags = {
+    'og:type': 'website',
+    'og:site_name': 'Form Photo Checker',
+    'og:title': title,
+    'og:description': description,
+    'og:url': pageUrl(exam),
+    'og:image': `${SITE}/preview.png`,
+    'og:image:width': 1200,
+    'og:image:height': 630,
+    'og:image:alt': 'A photo box with its width and height marked, stamped "Fits the rules"',
+  }
+  return [
+    `<link rel="canonical" href="${pageUrl(exam)}" />`,
+    ...Object.entries(tags).map(([name, value]) => `<meta property="${name}" content="${escape(value)}" />`),
+    '<meta name="twitter:card" content="summary_large_image" />',
+  ].join('\n    ')
+}
+
+export function sitemap() {
+  const urls = [`<url><loc>${pageUrl()}</loc></url>`, ...EXAMS.map((e) => `<url><loc>${pageUrl(e)}</loc><lastmod>${e.checked}</lastmod></url>`)]
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`
+}
+
 export function renderPage(html, exam) {
   const content = html.replace('<!--page-content-->', () => (exam ? examContent(exam) : homeContent()))
-  if (!exam) return content
+  if (!exam) {
+    const description = 'Exam form rejecting your photo or signature? See why and fix the size, free, in your browser.'
+    return content.replace('<!--page-meta-->', () => previewTags('Fix the photo your form rejected', description))
+  }
   const title = `${exam.name} photo and signature size: check and fix`
   const description = `Photo and signature size in KB and pixels for ${exam.name}. Check your file and fix it in your browser.`
   return content
+    .replace('<!--page-meta-->', () => previewTags(title, description, exam))
     .replace(/<title>.*?<\/title>/, () => `<title>${escape(title)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, start) => start + escape(description))
 }
@@ -56,6 +89,8 @@ export function examPages() {
         this.emitFile({ type: 'asset', fileName: `exams/${exam.id}/index.html`, source: renderPage(html, exam) })
       }
       index.source = renderPage(html)
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap() })
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` })
     },
   }
 }
